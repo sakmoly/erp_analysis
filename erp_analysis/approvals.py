@@ -31,6 +31,16 @@ def _object_key_for_doctype(doctype: str) -> str:
     return OBJECT_KEY_BY_DOCTYPE.get(doctype) or f"erp_analysis.approvals.{frappe.scrub(doctype)}"
 
 
+def _desk_workflow_uses_standard_access(user: Optional[str] = None) -> bool:
+    """Administrator / System Manager use ERPNext workflow and role permissions, not Access Profile gate."""
+    user = user or frappe.session.user
+    if not user or user == "Guest":
+        return False
+    if user == "Administrator":
+        return True
+    return "System Manager" in frappe.get_roles(user)
+
+
 def _ensure_mobile_approve_access(
     doctype: str,
     docname: str,
@@ -48,6 +58,9 @@ def _ensure_mobile_approve_access(
     )
     if not doc_meta:
         frappe.throw(_("Document {0} {1} not found.").format(doctype, docname), frappe.DoesNotExistError)
+
+    if _desk_workflow_uses_standard_access():
+        return doc_meta
 
     doc_company = (company or doc_meta.get("company") or "").strip()
     doc_territory = (territory or doc_meta.get("territory") or "").strip()
@@ -175,8 +188,10 @@ def user_can_mobile_approve(doctype: str, docname: str, *, user: Optional[str] =
     if doctype not in MOBILE_APPROVAL_DOCTYPES or not docname:
         return False
     user = user or frappe.session.user
-    if user in ("Administrator", "Guest") or "System Manager" in frappe.get_roles(user):
-        return user != "Guest"
+    if user == "Guest":
+        return False
+    if _desk_workflow_uses_standard_access(user):
+        return False
     if user != frappe.session.user:
         return False
     try:
@@ -251,6 +266,9 @@ def apply_workflow_mobile(doc, action):
         return _ORIGINAL_APPLY_WORKFLOW(doc, action)
 
     if doctype not in MOBILE_APPROVAL_DOCTYPES:
+        return _ORIGINAL_APPLY_WORKFLOW(doc, action)
+
+    if _desk_workflow_uses_standard_access():
         return _ORIGINAL_APPLY_WORKFLOW(doc, action)
 
     if not user_can_mobile_approve(doctype, name):
