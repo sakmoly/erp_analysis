@@ -29,20 +29,11 @@ def get_purchase_dashboard(
 
 	try:
 		return purchase_service.get_purchase_dashboard_payload(company=company, limit=limit)
+	except frappe.PermissionError:
+		raise
 	except Exception:
-		frappe.log_error(title="purchase.get_purchase_dashboard", message=frappe.get_traceback())
-		return {
-			"kpis": {
-				"open_count": 0,
-				"open_value": 0,
-				"pending_receipt_count": 0,
-				"pending_receipt_value": 0,
-				"to_bill_count": 0,
-				"overdue_receipt_count": 0,
-			},
-			"by_status": [],
-			"by_supplier": [],
-		}
+		frappe.log_error(title="purchase.py query failed", message=frappe.get_traceback())
+		frappe.throw("Report unavailable. Please retry.")
 
 
 @frappe.whitelist(methods=["GET", "POST"], allow_guest=False)
@@ -68,6 +59,8 @@ def get_open_purchase_orders(
 			limit=limit,
 			offset=offset,
 		)
+	except frappe.PermissionError:
+		raise
 	except Exception:
-		frappe.log_error(title="purchase.get_open_purchase_orders", message=frappe.get_traceback())
-		return {"rows": [], "pagination": {"total": 0, "limit": limit, "offset": offset}}
+		frappe.log_error(title="purchase.py query failed", message=frappe.get_traceback())
+		frappe.throw("Report unavailable. Please retry.")

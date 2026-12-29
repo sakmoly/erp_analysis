@@ -39,15 +39,11 @@ def get_payables_dashboard(
 			include_invoices=include_invoices,
 			invoice_limit=invoice_limit,
 		)
+	except frappe.PermissionError:
+		raise
 	except Exception:
-		frappe.log_error(title="payables.get_payables_dashboard", message=frappe.get_traceback())
-		return {
-			"kpis": {"total": 0, "overdue": 0, "overdue_pct": 0, "invoice_count": 0},
-			"aging_buckets": {"current": 0, "d30": 0, "d60": 0, "d90": 0, "d120p": 0},
-			"by_supplier": [],
-			"invoices": [],
-			"open_invoices": [],
-		}
+		frappe.log_error(title="payables.py query failed", message=frappe.get_traceback())
+		frappe.throw("Report unavailable. Please retry.")
 
 
 @frappe.whitelist(methods=["GET", "POST"], allow_guest=False)
@@ -68,6 +64,8 @@ def get_payment_planning(
 			days_ahead=days_ahead,
 			limit=limit,
 		)
+	except frappe.PermissionError:
+		raise
 	except Exception:
-		frappe.log_error(title="payables.get_payment_planning", message=frappe.get_traceback())
-		return {"days_ahead": days_ahead, "due_soon": [], "overdue_suppliers": []}
+		frappe.log_error(title="payables.py query failed", message=frappe.get_traceback())
+		frappe.throw("Report unavailable. Please retry.")
