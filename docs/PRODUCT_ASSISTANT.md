@@ -25,7 +25,7 @@ before deploying to a site still running main. Use a backed-up staging site firs
    configuration through your normal secret provisioning process. Do not store
    credentials in Git, mobile builds, diagnostic output or shared screenshots.
    Optional site settings `product_chat_model` and `product_voice_model` default
-   to `gpt-4.1-mini` and `gpt-transcribe`. The text model must support the
+   to `gpt-5.4-mini` and `gpt-transcribe`. The text model must support the
    Responses API and strict structured outputs. Configure provider spending
    alerts. The service limits each user to 20 combined requests per minute.
 4. Rebuild the mobile app including the native audio, speech and camera modules.

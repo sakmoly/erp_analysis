@@ -184,3 +184,24 @@ class ProductTests(unittest.TestCase):
 				api = import_module("erp_analysis." + module)
 				with self.assertRaisesRegex(ValueError, "Report unavailable"):
 					getattr(api,method)(company="A")
+
+	def test_provider_request_contains_no_erp_rows(self):
+		from datetime import datetime
+		self.frappe.conf = {"product_openai_key": "fixture"}
+		self.frappe.local = SimpleNamespace(site="test.site")
+		self.frappe.utils.now_datetime = datetime.now
+		cache = Mock()
+		cache.incr.return_value = 1
+		self.frappe.cache = lambda: cache
+		client = self.ai.requests.post
+		client.return_value.json.return_value = {"output":[{"content":[{"type":"output_text",
+			"text":json.dumps({"section":"stock","query":"","price":None,"target":None})}]}]}
+		self.assertEqual(self.ai.chat("Stock?",item_code="X")["stock"][0].actual_qty,9)
+		payload = client.call_args.kwargs["json"]
+		self.assertEqual(json.loads(payload["input"]), {"question":"Stock?","has_selection":True})
+		self.assertFalse(payload["store"])
+		self.assertEqual(payload["model"], "gpt-5.4-mini")
+		cache.incr.return_value = 21
+		with self.assertRaisesRegex(ValueError,"minute"):
+			self.ai.chat("Stock?",item_code="X")
+		self.assertEqual(client.call_count,1)

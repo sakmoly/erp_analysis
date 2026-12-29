@@ -61,7 +61,7 @@ def transcribe(audio, company=None):
 
 def _intent(ctx, question, selected):
 	result = _provider(ctx, "responses", json={
-		"model": frappe.conf.get("product_chat_model") or "gpt-4.1-mini",
+		"model": frappe.conf.get("product_chat_model") or "gpt-5.4-mini",
 		"store": False, "instructions": INSTRUCTIONS,
 		"input": json.dumps({"has_selection": bool(selected), "question": text(question, 500)}),
 		"max_output_tokens": 300,
